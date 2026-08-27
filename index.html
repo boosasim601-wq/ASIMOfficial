@@ -1,0 +1,739 @@
+ASIMOfficial/
+├── settings.gradle.kts
+├── build.gradle.kts
+└── app/
+    ├── build.gradle.kts
+    └── src/main/
+        ├── AndroidManifest.xml
+        ├── java/com/asimofficial/gameutility/
+        │   ├── ui/
+        │   │   ├── LoginActivity.kt
+        │   │   ├── HomeActivity.kt
+        │   │   └── GameAdapter.kt
+        │   ├── service/
+        │   │   └── OverlayService.kt
+        │   ├── data/
+        │   │   ├── LicenseRepository.kt
+        │   │   └── SessionManager.kt
+        │   ├── model/
+        │   │   └── GameApp.kt
+        │   └── util/
+        │       └── GameDetector.kt
+        └── res/
+            ├── layout/
+            │   ├── activity_login.xml
+            │   ├── activity_home.xml
+            │   ├── item_game.xml
+            │   └── overlay_view.xml
+            ├── drawable/
+            │   ├── bg_app.xml
+            │   ├── bg_button.xml
+            │   ├── bg_game_item.xml
+            │   ├── bg_overlay.xml
+            │   ├── bg_overlay_lock.xml
+            │   ├── bg_qr.xml
+            │   ├── ic_add.xml
+            │   ├── ic_game.xml
+            │   ├── ic_lock.xml
+            │   ├── ic_unlock.xml
+            │   └── ic_launcher_foreground.xml
+            └── values/
+                ├── colors.xml
+                ├── strings.xml
+                └── themes.xml
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(
+        RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    )
+
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "ASIMOfficial"
+
+include(":app")
+plugins {
+    id("com.android.application") version "8.7.3" apply false
+    id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+    id("com.google.gms.google-services") version "4.4.2" apply false
+}
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("com.google.gms.google-services")
+}
+
+android {
+    namespace = "com.asimofficial.gameutility"
+
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.asimofficial.gameutility"
+
+        minSdk = 31
+        targetSdk = 35
+
+        versionCode = 1
+        versionName = "1.0.0"
+    }
+
+    buildFeatures {
+        viewBinding = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+dependencies {
+
+    implementation(
+        "androidx.core:core-ktx:1.15.0"
+    )
+
+    implementation(
+        "androidx.appcompat:appcompat:1.7.0"
+    )
+
+    implementation(
+        "androidx.activity:activity-ktx:1.10.1"
+    )
+
+    implementation(
+        "androidx.lifecycle:lifecycle-runtime-ktx:2.8.7"
+    )
+
+    implementation(
+        "androidx.recyclerview:recyclerview:1.4.0"
+    )
+
+    implementation(
+        "com.google.android.material:material:1.12.0"
+    )
+
+    implementation(
+        "androidx.security:security-crypto:1.1.0-alpha06"
+    )
+
+    implementation(
+        "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0"
+    )
+
+    implementation(
+        "com.google.firebase:firebase-database-ktx:21.0.0"
+    )
+
+    implementation(
+        "com.google.firebase:firebase-auth-ktx:23.1.0"
+    )
+}
+<?xml version="1.0" encoding="utf-8"?>
+
+<manifest
+    xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission
+        android:name="android.permission.INTERNET" />
+
+    <uses-permission
+        android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE" />
+
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES" />
+
+    <application
+        android:name=".ASIMApplication"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:icon="@drawable/ic_game"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ASIMOfficial">
+
+        <activity
+            android:name=".ui.HomeActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.LoginActivity"
+            android:exported="true">
+
+            <intent-filter>
+
+                <action
+                    android:name="android.intent.action.MAIN" />
+
+                <category
+                    android:name="android.intent.category.LAUNCHER" />
+
+            </intent-filter>
+
+        </activity>
+
+        <service
+            android:name=".service.OverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="game_overlay" />
+
+        </service>
+
+    </application>
+
+</manifest>
+package com.asimofficial.gameutility
+
+import android.app.Application
+import com.google.firebase.FirebaseApp
+
+class ASIMApplication : Application() {
+
+    override fun onCreate() {
+        super.onCreate()
+
+        FirebaseApp.initializeApp(this)
+    }
+}
+package com.asimofficial.gameutility.model
+
+import android.graphics.drawable.Drawable
+
+data class GameApp(
+    val packageName: String,
+    val appName: String,
+    val icon: Drawable,
+    val isManuallyAdded: Boolean = false
+)
+package com.asimofficial.gameutility.data
+
+import android.content.Context
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
+
+class SessionManager(
+    context: Context
+) {
+
+    companion object {
+        private const val FILE_NAME =
+            "asim_official_secure_session"
+
+        private const val KEY_LOGGED_IN =
+            "logged_in"
+
+        private const val KEY_REDEEM_CODE =
+            "redeem_code"
+    }
+
+    private val masterKey =
+        MasterKey.Builder(context)
+            .setKeyScheme(
+                MasterKey.KeyScheme.AES256_GCM
+            )
+            .build()
+
+    private val preferences =
+        EncryptedSharedPreferences.create(
+            context,
+            FILE_NAME,
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
+
+    fun isLoggedIn(): Boolean {
+        return preferences.getBoolean(
+            KEY_LOGGED_IN,
+            false
+        )
+    }
+
+    fun saveSession(code: String) {
+        preferences.edit()
+            .putBoolean(KEY_LOGGED_IN, true)
+            .putString(KEY_REDEEM_CODE, code)
+            .apply()
+    }
+
+    fun getRedeemCode(): String? {
+        return preferences.getString(
+            KEY_REDEEM_CODE,
+            null
+        )
+    }
+
+    fun clearSession() {
+        preferences.edit()
+            .clear()
+            .apply()
+    }
+}
+package com.asimofficial.gameutility.data
+
+import com.google.firebase.database.DatabaseReference
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.MutableData
+import com.google.firebase.database.Transaction
+import kotlinx.coroutines.tasks.await
+
+sealed class LicenseResult {
+
+    data object Success : LicenseResult()
+
+    data object InvalidCode : LicenseResult()
+
+    data object AlreadyBound : LicenseResult()
+
+    data object Expired : LicenseResult()
+
+    data object Disabled : LicenseResult()
+
+    data class Error(
+        val message: String
+    ) : LicenseResult()
+}
+
+class LicenseRepository {
+
+    private val database: DatabaseReference =
+        FirebaseDatabase
+            .getInstance()
+            .reference
+            .child("redeemCodes")
+
+    suspend fun redeemCode(
+        code: String,
+        deviceId: String
+    ): LicenseResult {
+
+        val normalizedCode =
+            code.trim().uppercase()
+
+        if (normalizedCode.isBlank()) {
+            return LicenseResult.InvalidCode
+        }
+
+        return try {
+
+            val result =
+                database
+                    .child(normalizedCode)
+                    .runTransaction(
+                        object :
+                            Transaction.Handler {
+
+                            override fun doTransaction(
+                                currentData: MutableData
+                            ): Transaction.Result {
+
+                                if (!currentData.exists()) {
+                                    return Transaction.abort()
+                                }
+
+                                val value =
+                                    currentData.value
+                                        as? Map<*, *>
+                                        ?: return Transaction.abort()
+
+                                val enabled =
+                                    value["enabled"]
+                                        as? Boolean
+                                        ?: false
+
+                                if (!enabled) {
+                                    return Transaction.abort()
+                                }
+
+                                val expiresAt =
+                                    when (
+                                        val raw =
+                                            value["expiresAt"]
+                                    ) {
+                                        is Long -> raw
+                                        is Double ->
+                                            raw.toLong()
+                                        is Int ->
+                                            raw.toLong()
+                                        else -> 0L
+                                    }
+
+                                if (
+                                    expiresAt > 0L &&
+                                    System.currentTimeMillis() >
+                                    expiresAt
+                                ) {
+                                    return Transaction.abort()
+                                }
+
+                                val existingDevice =
+                                    value["deviceId"]
+                                        as? String
+
+                                if (
+                                    !existingDevice.isNullOrBlank() &&
+                                    existingDevice != deviceId
+                                ) {
+                                    return Transaction.abort()
+                                }
+
+                                if (
+                                    existingDevice ==
+                                    deviceId
+                                ) {
+                                    return Transaction.abort()
+                                }
+
+                                val updated =
+                                    HashMap(
+                                        value
+                                    )
+
+                                updated["deviceId"] =
+                                    deviceId
+
+                                updated["redeemed"] =
+                                    true
+
+                                updated["redeemedAt"] =
+                                    System.currentTimeMillis()
+
+                                currentData.value =
+                                    updated
+
+                                return Transaction.success(
+                                    currentData
+                                )
+                            }
+
+                            override fun onComplete(
+                                error: com.google.firebase.database.DatabaseError?,
+                                committed: Boolean,
+                                currentData: com.google.firebase.database.DataSnapshot?
+                            ) {
+                            }
+                        }
+                    )
+                    .await()
+
+            if (!result.committed) {
+
+                val snapshot =
+                    database
+                        .child(normalizedCode)
+                        .get()
+                        .await()
+
+                if (!snapshot.exists()) {
+                    LicenseResult.InvalidCode
+                } else {
+
+                    val existingDevice =
+                        snapshot
+                            .child("deviceId")
+                            .getValue(String::class.java)
+
+                    val redeemed =
+                        snapshot
+                            .child("redeemed")
+                            .getValue(Boolean::class.java)
+                            ?: false
+
+                    val enabled =
+                        snapshot
+                            .child("enabled")
+                            .getValue(Boolean::class.java)
+                            ?: false
+
+                    val expiresAt =
+                        snapshot
+                            .child("expiresAt")
+                            .getValue(Long::class.java)
+                            ?: 0L
+
+                    when {
+
+                        !enabled ->
+                            LicenseResult.Disabled
+
+                        expiresAt > 0L &&
+                            System.currentTimeMillis() >
+                            expiresAt ->
+                            LicenseResult.Expired
+
+                        redeemed &&
+                            existingDevice != deviceId ->
+                            LicenseResult.AlreadyBound
+
+                        redeemed &&
+                            existingDevice == deviceId ->
+                            LicenseResult.AlreadyBound
+
+                        else ->
+                            LicenseResult.InvalidCode
+                    }
+                }
+
+            } else {
+                LicenseResult.Success
+            }
+
+        } catch (exception: Exception) {
+
+            LicenseResult.Error(
+                exception.message
+                    ?: "Unable to contact license server"
+            )
+        }
+    }
+}
+package com.asimofficial.gameutility.util
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import com.asimofficial.gameutility.model.GameApp
+
+object GameDetector {
+
+    fun getInstalledGames(
+        context: Context
+    ): List<GameApp> {
+
+        val packageManager =
+            context.packageManager
+
+        return packageManager
+            .getInstalledApplications(
+                PackageManager.GET_META_DATA
+            )
+            .asSequence()
+            .filter { applicationInfo ->
+
+                val launchIntent =
+                    packageManager
+                        .getLaunchIntentForPackage(
+                            applicationInfo.packageName
+                        )
+
+                launchIntent != null
+            }
+            .filter { applicationInfo ->
+
+                val isGameCategory =
+                    applicationInfo.category ==
+                        ApplicationInfo.CATEGORY_GAME
+
+                val packageName =
+                    applicationInfo.packageName
+                        .lowercase()
+
+                val knownGame =
+                    KNOWN_GAME_KEYWORDS.any {
+                        packageName.contains(it)
+                    }
+
+                isGameCategory || knownGame
+            }
+            .map { applicationInfo ->
+
+                GameApp(
+                    packageName =
+                        applicationInfo.packageName,
+
+                    appName =
+                        packageManager
+                            .getApplicationLabel(
+                                applicationInfo
+                            )
+                            .toString(),
+
+                    icon =
+                        packageManager
+                            .getApplicationIcon(
+                                applicationInfo
+                            )
+                )
+            }
+            .distinctBy {
+                it.packageName
+            }
+            .sortedBy {
+                it.appName.lowercase()
+            }
+            .toList()
+    }
+
+    private val KNOWN_GAME_KEYWORDS =
+        setOf(
+            "freefire",
+            "freefiremax",
+            "pubg",
+            "bgmi",
+            "callofduty",
+            "codmobile",
+            "mobilelegends",
+            "clashofclans",
+            "clashroyale",
+            "minecraft",
+            "roblox",
+            "fortnite",
+            "asphalt",
+            "efootball",
+            "football",
+            "gameloft",
+            "garena",
+            "supercell",
+            "netease",
+            "krafton",
+            "activision"
+        )
+}
+package com.asimofficial.gameutility.ui
+
+import android.view.LayoutInflater
+import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
+import androidx.recyclerview.widget.RecyclerView
+import com.asimofficial.gameutility.databinding.ItemGameBinding
+import com.asimofficial.gameutility.model.GameApp
+
+class GameAdapter(
+    private val onGameClicked: (GameApp) -> Unit
+) : ListAdapter<GameApp, GameAdapter.GameViewHolder>(
+    DIFF_CALLBACK
+) {
+
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int
+    ): GameViewHolder {
+
+        val binding =
+            ItemGameBinding.inflate(
+                LayoutInflater.from(parent.context),
+                parent,
+                false
+            )
+
+        return GameViewHolder(binding)
+    }
+
+    override fun onBindViewHolder(
+        holder: GameViewHolder,
+        position: Int
+    ) {
+        holder.bind(getItem(position))
+    }
+
+    inner class GameViewHolder(
+        private val binding: ItemGameBinding
+    ) : RecyclerView.ViewHolder(
+        binding.root
+    ) {
+
+        fun bind(game: GameApp) {
+
+            binding.gameName.text =
+                game.appName
+
+            binding.packageName.text =
+                game.packageName
+
+            binding.gameIcon.setImageDrawable(
+                game.icon
+            )
+
+            binding.root.setOnClickListener {
+                onGameClicked(game)
+            }
+        }
+    }
+
+    companion object {
+
+        private val DIFF_CALLBACK =
+            object :
+                DiffUtil.ItemCallback<GameApp>() {
+
+                override fun areItemsTheSame(
+                    oldItem: GameApp,
+                    newItem: GameApp
+                ): Boolean {
+
+                    return oldItem.packageName ==
+                        newItem.packageName
+                }
+
+                override fun areContentsTheSame(
+                    oldItem: GameApp,
+                    newItem: GameApp
+                ): Boolean {
+
+                    return oldItem ==
+                        newItem
+                }
+            }
+    }
+}
+package com.asimofficial.gameutility.ui
+
+import android.content.Intent
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.asimofficial.gameutility.data.LicenseRepository
+import com.asimofficial.gameutility.data.LicenseResult
+import com.asimofficial.gameutility.data.SessionManager
+import com.asimofficial.gameutility.databinding.ActivityLoginBinding
+import kotlinx.coroutines.launch
+
+class LoginActivity : AppCompatActivity() {
+
+    private lateinit var binding:
+        ActivityLoginBinding
+
+    private lateinit var sessionManager:
+        SessionManager
+
+    private lateinit var repository:
+        LicenseRepository
+
+    override fun onCreate(
+        savedInstanceState: Bundle?
+    ) {
+        super.onCreate(savedInstanceState)
+
+        sessionManager =
+            SessionManager(this)
+
+        if (sessionManager.isLoggedI
